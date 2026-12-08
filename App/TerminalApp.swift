@@ -78,14 +78,22 @@ enum TerminalApp: String, CaseIterable, Identifiable {
     case .terminal:
       source = """
       tell application id "\(bundleIdentifier)"
-        do script "\(quotedCommand)"
+        if exists front window then
+          do script "\(quotedCommand)" in selected tab of front window
+        else
+          do script "\(quotedCommand)"
+        end if
         activate
       end tell
       """
     case .iTerm2:
       source = """
       tell application id "\(bundleIdentifier)"
-        set commandWindow to (create window with default profile)
+        if (count of windows) > 0 then
+          set commandWindow to current window
+        else
+          set commandWindow to (create window with default profile)
+        end if
         tell current session of commandWindow
           write text "\(quotedCommand)"
         end tell
@@ -95,9 +103,15 @@ enum TerminalApp: String, CaseIterable, Identifiable {
     case .ghostty:
       source = """
       tell application id "\(bundleIdentifier)"
-        set configurationRecord to new surface configuration
-        set initial input of configurationRecord to "\(quotedCommand)" & return
-        new window with configuration configurationRecord
+        if (count of windows) > 0 then
+          set commandTerminal to focused terminal of selected tab of front window
+          input text "\(quotedCommand)" to commandTerminal
+          send key "enter" to commandTerminal
+        else
+          set configurationRecord to new surface configuration
+          set initial input of configurationRecord to "\(quotedCommand)" & return
+          new window with configuration configurationRecord
+        end if
         activate
       end tell
       """
