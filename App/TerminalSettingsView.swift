@@ -3,6 +3,7 @@ import SwiftUI
 struct TerminalSettingsView: View {
   @AppStorage(TerminalApp.preferenceKey) private var terminal: TerminalApp = .terminal
   @AppStorage(DeckColor.tintPreferenceKey) private var appTint = ""
+  @AppStorage(TerminalDeckApp.showMenuBarPreferenceKey) private var showMenuBarExtra = true
 
   private var tintSelection: Binding<Color> {
     Binding {
@@ -22,6 +23,10 @@ struct TerminalSettingsView: View {
         Text("Terminal")
       } footer: {
         Text("Run opens a new window in your preferred terminal.")
+      }
+
+      Section("Menu Bar") {
+        Toggle("Show Terminal Deck in Menu Bar", isOn: $showMenuBarExtra)
       }
 
       Section("Appearance") {

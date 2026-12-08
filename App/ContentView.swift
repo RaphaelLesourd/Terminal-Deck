@@ -12,8 +12,6 @@ struct ContentView: View {
   @State private var search = ""
   @State private var draft: CommandTile?
   @State private var pendingDeletion: CommandTile?
-  @State private var runError: TerminalHandoffError?
-  @State private var isSendingCommand = false
 
   private var filteredTiles: [CommandTile] {
     let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -99,10 +97,10 @@ struct ContentView: View {
     .alert(
       "Couldn’t send commands",
       isPresented: Binding(
-        get: { runError != nil },
-        set: { if !$0 { runError = nil } }
+        get: { library.runError != nil },
+        set: { if !$0 { library.runError = nil } }
       ),
-      presenting: runError
+      presenting: library.runError
     ) { error in
       if case .permissionDenied = error {
         Button("Open Automation Settings", action: openAutomationSettings)
@@ -121,16 +119,13 @@ struct ContentView: View {
   }
 
   private func run(_ tile: CommandTile) {
-    guard !isSendingCommand else { return }
-    isSendingCommand = true
     let selectedTerminal = terminal
 
     Task { @MainActor in
-      defer { isSendingCommand = false }
       do throws(TerminalHandoffError) {
-        try await selectedTerminal.run(tile)
+        try await library.run(tile, in: selectedTerminal)
       } catch {
-        runError = error
+        library.runError = error
         if case .permissionDenied = error {
           openAutomationSettings()
         }
