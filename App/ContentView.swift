@@ -467,7 +467,7 @@ private struct CommandGrid: View {
             }
             .overlay {
               if commandDropTarget == tile.id {
-                RoundedRectangle(cornerRadius: 24)
+                CommandTileCard.shape
                   .strokeBorder(.primary, lineWidth: 3)
                   .allowsHitTesting(false)
               }
