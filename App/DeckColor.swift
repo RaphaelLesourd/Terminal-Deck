@@ -51,12 +51,4 @@ extension DeckColor {
     // At this luminance the contrast ratios for black and white meet.
     relativeLuminance >= 0.179 ? .black : .white
   }
-
-  var playGlyph: Color {
-    guard relativeLuminance > 0.30 else { return swatch }
-
-    // Keep the hue while capping brightness for contrast against white.
-    let scale = 0.58 / max(red, green, blue)
-    return Color(.sRGB, red: red * scale, green: green * scale, blue: blue * scale)
-  }
 }

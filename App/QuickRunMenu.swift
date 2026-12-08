@@ -27,9 +27,7 @@ struct QuickRunMenu: View {
       Divider()
     }
 
-    Button("Open Terminal Deck", systemImage: "arrow.up.forward.app") {
-      openWindow(id: TerminalDeckApp.libraryWindowID)
-    }
+    Button("Open Terminal Deck", systemImage: "arrow.up.forward.app", action: openLibrary)
 
     Divider()
 
@@ -46,8 +44,15 @@ struct QuickRunMenu: View {
         try await library.run(tile, in: selectedTerminal)
       } catch {
         library.runError = error
-        openWindow(id: TerminalDeckApp.libraryWindowID)
+        openLibrary()
       }
     }
+  }
+
+  private func openLibrary() {
+    openWindow(
+      id: TerminalDeckApp.libraryWindowID,
+      value: TerminalDeckApp.libraryWindowID
+    )
   }
 }

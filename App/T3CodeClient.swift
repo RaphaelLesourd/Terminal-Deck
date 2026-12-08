@@ -75,9 +75,7 @@ struct T3CodeClient {
       throw ConnectionError("Choose a T3 Code terminal pane in Settings.")
     }
     let token = try T3CodeCredentials.read(for: destination.origin)
-    let payload = Data(commands.utf8).base64EncodedString()
-    // Send one shell input line so multiline tiles don't enter the pane piecemeal.
-    let command = #"/bin/sh -c 'script=$(printf %s \#(payload) | (base64 -d 2>/dev/null || base64 -D); printf .); exec "${SHELL:-/bin/sh}" -c "${script%.}"'"# + "\r"
+    let command = commands.replacingOccurrences(of: "\n", with: "\r") + "\r"
     guard command.utf16.count <= 65_536 else {
       throw ConnectionError("This tile is too large to send to T3 Code in one command.")
     }

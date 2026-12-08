@@ -9,6 +9,8 @@ struct CommandTile: Codable, Identifiable {
   var customColor: DeckColor?
   var note: String
   var commands: String
+  var sectionName: String?
+  var favoriteSince: Date?
 
   init(
     id: UUID = UUID(),
@@ -18,7 +20,8 @@ struct CommandTile: Codable, Identifiable {
     color: TileColor = .lagoon,
     customColor: DeckColor? = nil,
     note: String = "",
-    commands: String = ""
+    commands: String = "",
+    sectionName: String? = nil
   ) {
     self.id = id
     self.title = title
@@ -28,6 +31,7 @@ struct CommandTile: Codable, Identifiable {
     self.customColor = customColor
     self.note = note
     self.commands = commands
+    self.sectionName = sectionName
   }
 
   var displayColor: DeckColor { customColor ?? color.rgb }
@@ -50,7 +54,9 @@ struct CommandTile: Codable, Identifiable {
   }
 
   func matches(_ search: String) -> Bool {
-    search.isEmpty || [title, note, commands].contains { $0.localizedStandardContains(search) }
+    search.isEmpty || [title, note, commands, sectionName ?? ""].contains {
+      $0.localizedStandardContains(search)
+    }
   }
 }
 

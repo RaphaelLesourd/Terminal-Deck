@@ -1,19 +1,40 @@
 import AppKit
+import Foundation
 import SwiftUI
 
 struct TileEditor: View {
   @Environment(\.dismiss) private var dismiss
   @FocusState private var titleFocused: Bool
   @State var tile: CommandTile
+  @State private var isCreatingSection = false
 
   var isNew: Bool
+  var sectionNames: [String]
+  var showsFullForm = false
   var save: (CommandTile) -> Void
+
+  private var sectionChoice: Binding<SectionChoice> {
+    Binding {
+      if isCreatingSection { return .new }
+      return tile.sectionName.map(SectionChoice.existing) ?? .none
+    } set: { choice in
+      isCreatingSection = choice == .new
+      switch choice {
+      case .none, .new: tile.sectionName = nil
+      case .existing(let name): tile.sectionName = name
+      }
+    }
+  }
+
+  private var needsSectionName: Bool {
+    isCreatingSection && (tile.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 12) {
         TileBadge(symbolName: tile.symbolName, color: tile.displayColor, size: 44)
-        Text(isNew ? "New Tile" : "Edit Tile")
+        Text(isNew ? "New Command" : "Edit Command")
           .font(.title2.weight(.semibold))
           .accessibilityAddTraits(.isHeader)
       }
@@ -30,6 +51,35 @@ struct TileEditor: View {
               .textFieldStyle(.roundedBorder)
               .focused($titleFocused)
           }
+
+          VStack(alignment: .leading, spacing: 7) {
+            Text("Section").font(.subheadline.weight(.semibold))
+            Picker("Section", selection: sectionChoice) {
+              Text("No Section").tag(SectionChoice.none)
+              ForEach(sectionNames, id: \.self) { name in
+                Text(name).tag(SectionChoice.existing(name))
+              }
+              if let name = tile.sectionName, !isCreatingSection, !sectionNames.contains(name) {
+                Text(name).tag(SectionChoice.existing(name))
+              }
+              Divider()
+              Text("New Section…").tag(SectionChoice.new)
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+
+            if isCreatingSection {
+              TextField(
+                "Section name",
+                text: Binding(
+                  get: { tile.sectionName ?? "" },
+                  set: { tile.sectionName = $0 }
+                )
+              )
+              .textFieldStyle(.roundedBorder)
+            }
+          }
+
           TileAppearancePicker(
             symbol: $tile.symbol,
             customSymbol: $tile.customSymbol,
@@ -78,13 +128,19 @@ struct TileEditor: View {
           dismiss()
         }
         .keyboardShortcut(.defaultAction)
-        .disabled(!tile.canSave)
+        .disabled(!tile.canSave || needsSectionName)
       }
       .padding(16)
     }
-    .frame(width: 495, height: 575)
+    .frame(width: 495, height: showsFullForm ? 720 : 575)
     .onAppear { titleFocused = true }
   }
+}
+
+private enum SectionChoice: Hashable {
+  case none
+  case existing(String)
+  case new
 }
 
 private struct TileAppearancePicker: View {

@@ -64,9 +64,13 @@ enum TerminalApp: String, CaseIterable, Identifiable {
   func run(_ tile: CommandTile) async throws(TerminalHandoffError) {
     guard tile.hasCommands else { return }
 
-    let commands = tile.commands
+    var commands = tile.commands
       .replacingOccurrences(of: "\r\n", with: "\n")
       .replacingOccurrences(of: "\r", with: "\n")
+    // Each terminal handoff submits the input, so drop any final pasted line breaks.
+    while commands.last == "\n" {
+      commands.removeLast()
+    }
 
     if self == .t3Code {
       let data = UserDefaults.standard.data(forKey: T3CodeDestination.preferenceKey)
@@ -87,11 +91,12 @@ enum TerminalApp: String, CaseIterable, Identifiable {
 
     let application = try await openIfNeeded()
 
-    // Only the Base64 alphabet enters the script literal. The final dot preserves
-    // trailing newlines through shell command substitution.
-    let payload = Data(commands.utf8).base64EncodedString()
-    let command = #"/bin/zsh -lc 'script=$(/usr/bin/printf %s \#(payload) | /usr/bin/base64 -D; /usr/bin/printf .); eval "${script%.}"'"#
-    let quotedCommand = command.replacingOccurrences(of: "\"", with: "\\\"")
+    // Escape the AppleScript string literal without changing what the shell receives.
+    let quotedCommand = commands
+      .replacingOccurrences(of: "\\", with: "\\\\")
+      .replacingOccurrences(of: "\"", with: "\\\"")
+      .replacingOccurrences(of: "\n", with: "\\n")
+      .replacingOccurrences(of: "\t", with: "\\t")
     let source: String
     switch self {
     case .terminal:

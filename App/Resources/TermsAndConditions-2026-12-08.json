@@ -1,0 +1,37 @@
+{
+  "lastUpdated": "December 8, 2026",
+  "notice": "Draft for review",
+  "sections": [
+    {
+      "title": "Publisher and license",
+      "paragraphs": [
+        "Terminal Deck is provided by Raphaël Lesourd. If you acquire the app through Apple’s App Store, [Apple’s Standard End User License Agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) applies unless a valid custom license is provided through the store. Source code is available under the [MIT License](https://github.com/RaphaelLesourd/Terminal-Deck/blob/master/LICENSE). These supplemental terms preserve the rights granted by the applicable license."
+      ]
+    },
+    {
+      "title": "Running commands",
+      "paragraphs": [
+        "Terminal Deck hands saved shell commands to the terminal or T3 Code pane you select. Commands can run with the shell session’s existing permissions, credentials, environment variables, and working directory. Commands may change or delete files, disclose information, or affect connected systems.",
+        "Review commands before running them, especially commands copied from others. Check the destination, keep appropriate backups, and keep passwords and tokens out of saved tiles. Use Terminal Deck only with accounts, devices, hosts, and systems you are authorized to access, and comply with the applicable laws and third-party terms."
+      ]
+    },
+    {
+      "title": "Third-party software and hosts",
+      "paragraphs": [
+        "Local terminals, shells, T3 Code hosts, and services called by your commands are operated independently. Their availability, compatibility, security, and data handling depend on their providers or operators. Choose a T3 Code host you trust, protect your pairing credentials, and check its privacy and retention practices before sending commands."
+      ]
+    },
+    {
+      "title": "Availability, warranties, and liability",
+      "paragraphs": [
+        "To the extent permitted by applicable law, Terminal Deck is provided as available and without additional warranties, and the publisher does not guarantee uninterrupted operation, compatibility with all shell environments, or recovery of lost data. To the extent permitted by applicable law, the publisher is not liable for indirect or consequential loss resulting from commands you choose to run, unauthorized access to a host you configure, or failure of a third-party service. These terms preserve your mandatory consumer rights and any liability that cannot lawfully be limited or excluded."
+      ]
+    },
+    {
+      "title": "Contact",
+      "paragraphs": [
+        "Email birkyboy@icloud.com for questions or support. The Privacy Policy in Terminal Deck Settings explains how support correspondence and data used by the app are handled."
+      ]
+    }
+  ]
+}

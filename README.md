@@ -2,18 +2,18 @@
 
 # Terminal Deck
 
-Terminal Deck is a native macOS app for saving shell commands and notes as a searchable grid of tiles. Use it for commands you run regularly, such as checking disk space, starting a development server, or running a project script. Command output appears in your usual terminal.
+Terminal Deck is a native macOS app for saving shell commands and notes in a searchable library. Use it for commands you run regularly, such as checking disk space, starting a development server, or running a project script. Command output appears in your usual terminal.
 
 ## Getting started
 
 Terminal Deck requires **macOS 26 or later**. It supports **Apple Terminal**, **iTerm2**, **Ghostty 1.3 or later**, and **T3 Code**.
 
 1. Choose a terminal on first launch. You can change it later in **Terminal Deck → Settings**.
-2. Select **New Tile** or press **⌘N**. Give the tile a title and add shell commands, a note, or both. Choose a color and an SF Symbol to make it easy to recognize.
-3. Click **Run** on a command tile. The first run may ask for macOS Automation permission. Allow Terminal Deck to control the terminal you chose.
-4. Use the sidebar to switch between all tiles, commands, and notes. Search matches titles, notes, and command text. Right-click a tile to edit, duplicate, or delete it.
+2. Select **New Command** or press **⌘N**. Give it a title and add shell commands, a note, or both. Choose a color and an SF Symbol to make it easy to recognize.
+3. Click **Run** on a saved command. The first run may ask for macOS Automation permission. Allow Terminal Deck to control the terminal you chose.
+4. Enter a **Section** name when creating or editing a command. Commands with the same section name appear together in the sidebar. Search matches titles, sections, notes, and command text. Right-click a command to edit, duplicate, or delete it.
 
-Try the included **System Version** tile to run `sw_vers`, or **Current Folder** to see the terminal session’s working directory and files. If you have multiple tabs open, select the tab where you want the command to run and leave it at a shell prompt. Terminal Deck uses the selected tab or focused pane and opens a window when none is available.
+Try the included **System Version** command to run `sw_vers`, or **Current Folder** to see the terminal session’s working directory and files. If you have multiple tabs open, select the tab where you want the command to run and leave it at a shell prompt. Terminal Deck uses the selected tab or focused pane and opens a window when none is available.
 
 If macOS blocks a command handoff, check **System Settings → Privacy & Security → Automation**, expand **Terminal Deck**, and enable your chosen terminal.
 
@@ -62,7 +62,7 @@ flowchart LR
 | [T3CodeClient](App/T3CodeClient.swift) | Pair with a T3 Code host, list its running panes, and write a command to the selected pane. |
 | [Icon Composer source](App/TerminalDeckIcon.icon/icon.json) | Defines the editable layers and appearance of the macOS app icon. |
 
-The handoff preserves multiline command text. Local terminal apps use `/bin/zsh -lc`. T3 Code runs the tile using the host’s configured login shell, with `/bin/sh` as a fallback. Use an explicit `cd` in a tile when it needs a particular folder.
+Terminal Deck sends the saved commands directly to the selected terminal session. They use that session’s shell and working directory. Commands such as `cd` affect the session, including later shortcuts. Use an explicit path when a tile needs a particular folder.
 
 ## Privacy and permissions
 
