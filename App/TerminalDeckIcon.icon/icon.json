@@ -1,0 +1,54 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "display-p3:0.14935,0.22377,0.36433,1.00000",
+      "display-p3:0.04966,0.07705,0.16965,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "blend-mode" : "normal",
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "Prompt.svg",
+          "name" : "Prompt",
+          "opacity" : 1,
+          "position" : {
+            "scale" : 2,
+            "translation-in-points" : [
+              216.4040912119957,
+              -18
+            ]
+          }
+        },
+        {
+          "blend-mode" : "overlay",
+          "glass" : true,
+          "image-name" : "Cursor.svg",
+          "name" : "Cursor",
+          "opacity" : 1,
+          "position" : {
+            "scale" : 2,
+            "translation-in-points" : [
+              216.4040912119957,
+              -18
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "specular" : false,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : "shared"
+  }
+}
