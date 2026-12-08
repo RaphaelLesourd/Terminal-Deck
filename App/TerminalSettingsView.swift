@@ -21,8 +21,10 @@ struct TerminalSettingsView: View {
         TerminalChooser(selection: $terminal)
       } header: {
         Text("Terminal")
-      } footer: {
-        Text("Run opens a new window in your preferred terminal.")
+      }
+
+      if terminal == .t3Code {
+        T3CodeSettingsView()
       }
 
       Section("Menu Bar") {

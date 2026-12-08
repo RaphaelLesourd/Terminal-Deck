@@ -55,7 +55,7 @@
         "DEVELOPMENT_TEAM": "LW66PFZQH6",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
-        "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "NO",
+        "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
         "INFOPLIST_FILE": "App/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Terminal Deck",
         "LD_RUNPATH_SEARCH_PATHS": [

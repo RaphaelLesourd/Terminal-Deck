@@ -1,12 +1,13 @@
 import AppKit
 import Carbon
-import Dispatch
 import Foundation
+import Security
 
 enum TerminalApp: String, CaseIterable, Identifiable {
   case terminal
   case iTerm2
   case ghostty
+  case t3Code
 
   static let preferenceKey = "preferredTerminal"
 
@@ -17,6 +18,7 @@ enum TerminalApp: String, CaseIterable, Identifiable {
     case .terminal: "Apple Terminal"
     case .iTerm2: "iTerm2"
     case .ghostty: "Ghostty"
+    case .t3Code: "T3 Code"
     }
   }
 
@@ -25,10 +27,13 @@ enum TerminalApp: String, CaseIterable, Identifiable {
     case .terminal: "com.apple.Terminal"
     case .iTerm2: "com.googlecode.iterm2"
     case .ghostty: "com.mitchellh.ghostty"
+    case .t3Code: "com.t3tools.t3code"
     }
   }
 
   var availabilityIssue: String? {
+    if self == .t3Code { return nil }
+
     guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
       return "Not Installed"
     }
@@ -59,15 +64,29 @@ enum TerminalApp: String, CaseIterable, Identifiable {
   func run(_ tile: CommandTile) async throws(TerminalHandoffError) {
     guard tile.hasCommands else { return }
 
+    let commands = tile.commands
+      .replacingOccurrences(of: "\r\n", with: "\n")
+      .replacingOccurrences(of: "\r", with: "\n")
+
+    if self == .t3Code {
+      let data = UserDefaults.standard.data(forKey: T3CodeDestination.preferenceKey)
+      guard let destination = T3CodeDestination.decode(data) else {
+        throw .t3Code("Pair Terminal Deck with T3 Code and select a terminal pane.")
+      }
+      do {
+        try await T3CodeClient.run(commands, at: destination)
+      } catch {
+        throw .t3Code(error.localizedDescription)
+      }
+      return
+    }
+
     if let issue = availabilityIssue {
       throw TerminalHandoffError.appUnavailable(name, issue)
     }
 
-    try await requestAutomationAccess()
+    let application = try await openIfNeeded()
 
-    let commands = tile.commands
-      .replacingOccurrences(of: "\r\n", with: "\n")
-      .replacingOccurrences(of: "\r", with: "\n")
     // Only the Base64 alphabet enters the script literal. The final dot preserves
     // trailing newlines through shell command substitution.
     let payload = Data(commands.utf8).base64EncodedString()
@@ -83,7 +102,6 @@ enum TerminalApp: String, CaseIterable, Identifiable {
         else
           do script "\(quotedCommand)"
         end if
-        activate
       end tell
       """
     case .iTerm2:
@@ -97,7 +115,6 @@ enum TerminalApp: String, CaseIterable, Identifiable {
         tell current session of commandWindow
           write text "\(quotedCommand)"
         end tell
-        activate
       end tell
       """
     case .ghostty:
@@ -112,9 +129,10 @@ enum TerminalApp: String, CaseIterable, Identifiable {
           set initial input of configurationRecord to "\(quotedCommand)" & return
           new window with configuration configurationRecord
         end if
-        activate
       end tell
       """
+    case .t3Code:
+      return
     }
 
     guard let script = NSAppleScript(source: source) else {
@@ -125,74 +143,97 @@ enum TerminalApp: String, CaseIterable, Identifiable {
     _ = script.executeAndReturnError(&errorInfo)
     if let errorInfo {
       let number = errorInfo[NSAppleScript.errorNumber] as? Int
-      if number == Int(errAEEventNotPermitted) {
-        throw TerminalHandoffError.permissionDenied(name)
+      if let number,
+         number == Int(errAEEventNotPermitted) || number == Int(errAEEventWouldRequireUserConsent) {
+        if let issue = automationSigningIssue {
+          throw .handoffFailed(name, issue)
+        }
+        throw .permissionDenied(name, number)
       }
       let message = errorInfo[NSAppleScript.errorMessage] as? String
       throw TerminalHandoffError.handoffFailed(name, message)
     }
+    application.activate()
+  }
+
+  private var automationSigningIssue: String? {
+    let usageDescription = Bundle.main.object(forInfoDictionaryKey: "NSAppleEventsUsageDescription") as? String
+    if usageDescription?.isEmpty != false {
+      return "This Terminal Deck build is missing its Automation permission description."
+    }
+
+    guard let task = SecTaskCreateFromSelf(nil) else { return nil }
+    let sandboxed = SecTaskCopyValueForEntitlement(
+      task,
+      "com.apple.security.app-sandbox" as CFString,
+      nil
+    ) as? Bool == true
+    guard sandboxed else { return nil }
+
+    let appleEventsEnabled = SecTaskCopyValueForEntitlement(
+      task,
+      "com.apple.security.automation.apple-events" as CFString,
+      nil
+    ) as? Bool == true
+    guard appleEventsEnabled else {
+      return "This Terminal Deck build was signed without the Apple Events entitlement."
+    }
+
+    let allowedApps = SecTaskCopyValueForEntitlement(
+      task,
+      "com.apple.security.temporary-exception.apple-events" as CFString,
+      nil
+    ) as? [String] ?? []
+    let scriptingTargets = SecTaskCopyValueForEntitlement(
+      task,
+      "com.apple.security.scripting-targets" as CFString,
+      nil
+    ) as? [String: [String]] ?? [:]
+    guard
+      allowedApps.contains(bundleIdentifier) ||
+        scriptingTargets[bundleIdentifier]?.isEmpty == false
+    else {
+      return "This Terminal Deck build was signed without sandbox access to \(name)."
+    }
+    return nil
   }
 
   @MainActor
-  private func requestAutomationAccess() async throws(TerminalHandoffError) {
+  private func openIfNeeded() async throws(TerminalHandoffError) -> NSRunningApplication {
     let identifier = bundleIdentifier
-    var status = await Self.automationPermission(for: identifier)
-    if status == procNotFound {
-      guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier) else {
-        throw TerminalHandoffError.appUnavailable(name, "Not Installed")
-      }
-
-      let configuration = NSWorkspace.OpenConfiguration()
-      configuration.activates = false
-      do {
-        _ = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
-      } catch {
-        throw TerminalHandoffError.handoffFailed(name, "Couldn’t open \(name). \(error.localizedDescription)")
-      }
-
-      status = await Self.automationPermission(for: identifier)
+    if let application = NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first {
+      return application
+    }
+    guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier) else {
+      throw TerminalHandoffError.appUnavailable(name, "Not Installed")
     }
 
-    switch status {
-    case OSStatus(noErr):
-      return
-    case OSStatus(errAEEventNotPermitted), OSStatus(errAEEventWouldRequireUserConsent):
-      throw TerminalHandoffError.permissionDenied(name)
-    default:
-      throw TerminalHandoffError.handoffFailed(name, "Couldn’t check Automation access for \(name) (macOS error \(status)).")
-    }
-  }
-
-  private static func automationPermission(for identifier: String) async -> OSStatus {
-    await withCheckedContinuation { continuation in
-      // The call can wait for the user to respond to the system prompt.
-      DispatchQueue.global(qos: .userInitiated).async {
-        let target = NSAppleEventDescriptor(bundleIdentifier: identifier)
-        let status = AEDeterminePermissionToAutomateTarget(
-          target.aeDesc,
-          AEEventClass(typeWildCard),
-          AEEventID(typeWildCard),
-          true
-        )
-        continuation.resume(returning: status)
-      }
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = false
+    do {
+      return try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+    } catch {
+      throw TerminalHandoffError.handoffFailed(name, "Couldn’t open \(name). \(error.localizedDescription)")
     }
   }
 }
 
 enum TerminalHandoffError: LocalizedError {
   case appUnavailable(String, String)
-  case permissionDenied(String)
+  case permissionDenied(String, Int)
   case handoffFailed(String, String?)
+  case t3Code(String)
 
   var errorDescription: String? {
     switch self {
     case .appUnavailable(let app, let issue):
       "\(app) (\(issue)). Install a supported version or choose another terminal in Terminal Deck Settings."
-    case .permissionDenied(let app):
-      "In System Settings under Privacy & Security → Automation, expand Terminal Deck and turn on \(app). If Terminal Deck is missing, click a tile again to request access."
+    case .permissionDenied(let app, let code):
+      "macOS denied the command to \(app) (Apple Events error \(code)). Check Terminal Deck under Privacy & Security → Automation."
     case .handoffFailed(let app, let message):
       message ?? "Terminal Deck couldn’t send commands to \(app)."
+    case .t3Code(let message):
+      message
     }
   }
 }

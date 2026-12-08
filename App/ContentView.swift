@@ -8,6 +8,7 @@ struct ContentView: View {
   @AppStorage(TerminalApp.preferenceKey) private var terminal: TerminalApp = .terminal
   @AppStorage(DeckColor.tintPreferenceKey) private var appTint = ""
   @AppStorage("finishedTerminalSetup") private var finishedTerminalSetup = false
+  @Environment(\.openSettings) private var openSettings
   @State private var section: LibrarySection? = .all
   @State private var search = ""
   @State private var draft: CommandTile?
@@ -62,12 +63,17 @@ struct ContentView: View {
         }
       }
     }
-    .sheet(isPresented: Binding(
-      get: { !finishedTerminalSetup },
-      set: { showing in
-        if !showing { finishedTerminalSetup = true }
+    .sheet(
+      isPresented: Binding(
+        get: { !finishedTerminalSetup },
+        set: { showing in
+          if !showing { finishedTerminalSetup = true }
+        }
+      ),
+      onDismiss: {
+        if terminal == .t3Code { openSettings() }
       }
-    )) {
+    ) {
       TerminalOnboardingView {
         finishedTerminalSetup = true
       }
@@ -105,6 +111,11 @@ struct ContentView: View {
       if case .permissionDenied = error {
         Button("Open Automation Settings", action: openAutomationSettings)
         Button("Close", role: .cancel) {}
+      } else if case .t3Code = error {
+        Button("Open Terminal Deck Settings") {
+          openSettings()
+        }
+        Button("Close", role: .cancel) {}
       } else {
         Button("OK", role: .cancel) {}
       }
@@ -126,9 +137,6 @@ struct ContentView: View {
         try await library.run(tile, in: selectedTerminal)
       } catch {
         library.runError = error
-        if case .permissionDenied = error {
-          openAutomationSettings()
-        }
       }
     }
   }

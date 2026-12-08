@@ -11,7 +11,7 @@ struct TerminalDeckApp: App {
   var body: some Scene {
     Window("Terminal Deck", id: Self.libraryWindowID) {
       ContentView(library: library)
-        .frame(minWidth: 560, minHeight: 420)
+        .frame(minWidth: 220, minHeight: 420)
     }
     .defaultSize(width: 1040, height: 660)
 

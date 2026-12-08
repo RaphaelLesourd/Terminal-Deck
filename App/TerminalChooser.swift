@@ -76,7 +76,7 @@ struct TerminalChooser: View {
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
       } else {
-        Text("Supports Apple Terminal, iTerm2, and Ghostty 1.3 or later.")
+        Text("Supports Apple Terminal, iTerm2, Ghostty 1.3 or later, and T3 Code.")
           .font(.caption)
           .foregroundStyle(.secondary)
       }
@@ -86,7 +86,7 @@ struct TerminalChooser: View {
   @discardableResult
   private func selectApp(at url: URL) -> Bool {
     guard let app = TerminalApp.recognize(bundleAt: url) else {
-      feedback = "Choose Apple Terminal, iTerm2, or Ghostty 1.3 or later."
+      feedback = "Choose Apple Terminal, iTerm2, Ghostty 1.3 or later, or T3 Code."
       return false
     }
 

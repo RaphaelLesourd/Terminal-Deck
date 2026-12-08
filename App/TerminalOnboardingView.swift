@@ -19,13 +19,15 @@ struct TerminalOnboardingView: View {
 
       TerminalChooser(selection: $terminal)
 
-      Text("macOS may ask for permission the first time you send a command.")
+      Text(terminal == .t3Code
+        ? "Pair with T3 Code and select a terminal pane in Settings."
+        : "macOS may ask for permission the first time you send a command.")
         .font(.caption)
         .foregroundStyle(.secondary)
 
       HStack {
         Spacer()
-        Button("Continue", action: finish)
+        Button(terminal == .t3Code ? "Open Pairing Settings" : "Continue", action: finish)
           .buttonStyle(.borderedProminent)
           .keyboardShortcut(.defaultAction)
           .disabled(terminal.availabilityIssue != nil)
