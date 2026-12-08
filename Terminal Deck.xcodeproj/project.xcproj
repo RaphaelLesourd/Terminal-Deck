@@ -29,7 +29,7 @@
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/New Project.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Terminal Deck.app", "id": "6FCFE669AD08195F38AEBFAD", "type": "wrapper.application", "index": false },
       ],
     },
   ],
@@ -37,7 +37,7 @@
     {
       "name": "New Project",
       "id": "DABFF7B1B589EBC2B3F90E6E",
-      "product": "Products/New Project.app",
+      "product": "Products/Terminal Deck.app",
       "product-type": "application",
       "legacy-provisioning-style": "automatic",
       "legacy-team-id": "LW66PFZQH6",
@@ -48,11 +48,13 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
-        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-",
+        "CODE_SIGN_ENTITLEMENTS": "Configuration/CommandDeck.entitlements",
+        "CODE_SIGN_IDENTITY[sdk=macosx*]": "Apple Development",
         "COMBINE_HIDPI_IMAGES": "YES",
         "CURRENT_PROJECT_VERSION": "1",
         "ENABLE_APP_SANDBOX": "YES",
-        "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "NO",
         "INFOPLIST_FILE": "App/Info.plist",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
@@ -61,7 +63,7 @@
         "MACOSX_DEPLOYMENT_TARGET": "26.0",
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "app.bitrig.new.bbd486ec-3756-4dd4-a1ea-a6990369349b",
-        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "PRODUCT_NAME": "Terminal Deck",
         "SDKROOT": "macosx",
         "SWIFT_VERSION": "5.0",
       },
