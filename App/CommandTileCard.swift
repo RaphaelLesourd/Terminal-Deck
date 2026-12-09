@@ -11,6 +11,7 @@ struct CommandTileCard: View {
   var body: some View {
     let header = tile.displayColor.commandCardHeader
     let footer = header.commandCardFooter
+    let headerForeground = header.commandCardForeground
 
     Button(action: tile.hasCommands ? run : edit) {
       VStack(spacing: 0) {
@@ -27,7 +28,7 @@ struct CommandTileCard: View {
         .padding(.leading, 12)
         .padding(.trailing, 42)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .foregroundStyle(header.foreground)
+        .foregroundStyle(headerForeground)
         .background(header.swatch)
 
         Text(verbatim: tile.commands)
@@ -36,7 +37,7 @@ struct CommandTileCard: View {
           .truncationMode(.tail)
           .padding(.horizontal, 12)
           .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-          .foregroundStyle(footer.foreground)
+          .foregroundStyle(footer.commandCardForeground)
           .background(footer.swatch)
       }
       .clipShape(Self.shape)
@@ -51,7 +52,7 @@ struct CommandTileCard: View {
         Label("Favorite \(tile.title)", systemImage: isFavorite ? "heart.fill" : "heart")
           .labelStyle(.iconOnly)
           .font(.system(size: 16, weight: .semibold))
-          .foregroundStyle(header.foreground)
+          .foregroundStyle(headerForeground)
           .frame(width: 38, height: 44)
           .contentShape(.rect)
       }
@@ -79,6 +80,11 @@ struct TileBadge: View {
 }
 
 private extension DeckColor {
+  var commandCardForeground: Color {
+    let whiteContrast = 1.05 / (relativeLuminance + 0.05)
+    return whiteContrast >= 4.5 ? .white : .black
+  }
+
   var commandCardHeader: DeckColor {
     let brightest = max(red, green, blue)
     let spread = brightest - min(red, green, blue)
