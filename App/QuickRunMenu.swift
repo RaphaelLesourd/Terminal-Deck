@@ -3,6 +3,7 @@ import SwiftUI
 
 struct QuickRunMenu: View {
   var library: CommandLibrary
+  @Binding var keepsDeckOnTop: Bool
 
   @AppStorage(TerminalApp.preferenceKey) private var terminal: TerminalApp = .terminal
   @AppStorage("finishedTerminalSetup") private var finishedTerminalSetup = false
@@ -28,6 +29,7 @@ struct QuickRunMenu: View {
     }
 
     Button("Open Terminal Deck", systemImage: "arrow.up.forward.app", action: openLibrary)
+    Toggle("Keep Deck on Top", isOn: $keepsDeckOnTop)
 
     Divider()
 

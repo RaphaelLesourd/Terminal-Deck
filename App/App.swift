@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 @main
@@ -5,10 +6,21 @@ struct TerminalDeckApp: App {
   static let libraryWindowID = "library"
   static let settingsWindowID = "settings"
   static let showMenuBarPreferenceKey = "showMenuBarExtra"
+  private static let keepDeckOnTopPreferenceKey = "keepDeckOnTop"
 
   @AppStorage(Self.showMenuBarPreferenceKey) private var showMenuBarExtra = true
   @Environment(\.openWindow) private var openWindow
   @State private var library = CommandLibrary()
+  @State private var keepsDeckOnTop = UserDefaults.standard.bool(forKey: Self.keepDeckOnTopPreferenceKey)
+
+  private var keepDeckOnTop: Binding<Bool> {
+    Binding {
+      keepsDeckOnTop
+    } set: { enabled in
+      keepsDeckOnTop = enabled
+      UserDefaults.standard.set(enabled, forKey: Self.keepDeckOnTopPreferenceKey)
+    }
+  }
 
   var body: some Scene {
     WindowGroup(
@@ -22,6 +34,7 @@ struct TerminalDeckApp: App {
       Self.libraryWindowID
     }
     .defaultSize(width: 1040, height: 660)
+    .windowLevel(keepsDeckOnTop ? .floating : .normal)
     .commands {
       CommandGroup(replacing: .newItem) {}
       CommandGroup(replacing: .appSettings) {
@@ -50,7 +63,7 @@ struct TerminalDeckApp: App {
     #endif
 
     Window("Terminal Deck Settings", id: Self.settingsWindowID) {
-      TerminalSettingsView()
+      TerminalSettingsView(keepDeckOnTop: keepDeckOnTop)
     }
     .defaultSize(TerminalSettingsView.defaultSize)
     .windowResizability(.contentSize)
@@ -61,8 +74,11 @@ struct TerminalDeckApp: App {
       image: "MenuBarIcon",
       isInserted: $showMenuBarExtra
     ) {
-      QuickRunMenu(library: library)
-        .labelStyle(.titleAndIcon)
+      QuickRunMenu(
+        library: library,
+        keepsDeckOnTop: keepDeckOnTop
+      )
+      .labelStyle(.titleAndIcon)
     }
   }
 }

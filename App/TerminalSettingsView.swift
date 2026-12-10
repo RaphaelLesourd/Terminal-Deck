@@ -4,6 +4,7 @@ struct TerminalSettingsView: View {
   static let defaultSize = CGSize(width: 485, height: 520)
 
   var showsT3CodeConnection = true
+  var keepDeckOnTop: Binding<Bool>?
 
   @AppStorage(TerminalApp.preferenceKey) private var terminal: TerminalApp = .terminal
   @AppStorage(DeckColor.tintPreferenceKey) private var appTint = ""
@@ -40,6 +41,9 @@ struct TerminalSettingsView: View {
       }
 
       Section("Appearance") {
+        if let keepDeckOnTop {
+          Toggle("Keep Deck on Top", isOn: keepDeckOnTop)
+        }
         ColorPicker("App Tint", selection: tintSelection, supportsOpacity: false)
         Button("Reset to Default Tint") { appTint = "" }
           .disabled(appTint.isEmpty)
