@@ -278,8 +278,8 @@ struct ContentView: View {
 
   private func sectionRow(_ name: String) -> some View {
     sidebarRow(for: .named(name))
-      .dropDestination(for: String.self) { payloads, _ in
-        guard let id = CommandDrag.id(from: payloads) else { return false }
+      .dropDestination(for: CommandDrag.self) { tiles, _ in
+        guard let id = tiles.first?.id else { return false }
         return withAnimation(.snappy) { library.moveCommand(id, to: name) }
       } isTargeted: { isTargeted in
         if isTargeted {
@@ -414,9 +414,9 @@ private struct CommandGrid: View {
                 RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.22))
               }
             }
-            .draggable(CommandDrag.payload(for: tile.id))
-            .dropDestination(for: String.self) { payloads, _ in
-              guard let id = CommandDrag.id(from: payloads) else { return false }
+            .draggable(CommandDrag(tile: tile))
+            .dropDestination(for: CommandDrag.self) { tiles, _ in
+              guard let id = tiles.first?.id else { return false }
               return moveFavorite(id, tile.id)
             } isTargeted: { isTargeted in
               if isTargeted {
@@ -497,9 +497,9 @@ private struct CommandGrid: View {
               .allowsHitTesting(false)
           }
         }
-        .draggable(CommandDrag.payload(for: tile.id))
-        .dropDestination(for: String.self) { payloads, _ in
-          guard let id = CommandDrag.id(from: payloads) else { return false }
+        .draggable(CommandDrag(tile: tile))
+        .dropDestination(for: CommandDrag.self) { tiles, _ in
+          guard let id = tiles.first?.id else { return false }
           return moveInGrid(id, to: tile.id)
         } isTargeted: { isTargeted in
           if isTargeted {
@@ -611,19 +611,6 @@ private enum LibraryDeletion {
     case .command: "Delete this command?"
     case .section: "Delete this section?"
     }
-  }
-}
-
-private enum CommandDrag {
-  private static let prefix = "terminal-deck-command:"
-
-  static func payload(for id: UUID) -> String {
-    prefix + id.uuidString
-  }
-
-  static func id(from payloads: [String]) -> UUID? {
-    guard let payload = payloads.first, payload.hasPrefix(prefix) else { return nil }
-    return UUID(uuidString: String(payload.dropFirst(prefix.count)))
   }
 }
 

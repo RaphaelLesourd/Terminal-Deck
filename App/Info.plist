@@ -46,5 +46,18 @@
 	<string>Terminal Deck sends your saved commands to your preferred terminal when you click Run.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Terminal Deck connects to the T3 Code host you pair with to send commands to your selected terminal pane.</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.birkyboy.terminal-deck.command-tile</string>
+			<key>UTTypeDescription</key>
+			<string>Terminal Deck Command Tile</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
