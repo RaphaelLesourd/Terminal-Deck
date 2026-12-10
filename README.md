@@ -4,6 +4,8 @@
 
 Terminal Deck is a native macOS app for saving shell commands and notes in a searchable library. Use it for commands you run regularly, such as checking disk space, starting a development server, or running a project script. Command output appears in your usual terminal.
 
+![Terminal Deck on macOS showing favorite commands and a color-coded command library organized by section](docs/assets/terminal-deck-screenshot.png)
+
 ## Getting started
 
 Terminal Deck requires **macOS 26 or later**. It supports **Apple Terminal**, **iTerm2**, **Ghostty 1.3 or later**, and **T3 Code**.
