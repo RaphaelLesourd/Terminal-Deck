@@ -26,7 +26,7 @@ If macOS blocks a command handoff, check **System Settings → Privacy & Securit
    ```
 
 2. In **Terminal Deck → Settings**, choose **T3 Code** as the preferred terminal. Paste the pairing URL and select **Pair with T3 Code**. Use a loopback URL for T3 Code on this Mac or an HTTPS URL for a remote host.
-3. Choose a running **Terminal Pane**. Tiles run in that pane from either the main window or the macOS menu bar. If the pane closes, refresh the list and choose another. If it’s running another command, wait for the shell prompt.
+3. Terminal Deck selects a running **Terminal Pane** automatically. You can choose a different pane in Settings. Tiles run in the selected pane from either the main window or the macOS menu bar. If the pane closes, click **Refresh Panes**. If it’s running another command, wait for the shell prompt.
 
 Terminal Deck uses T3 Code’s terminal connection. The pairing grants terminal access and the session token is stored in macOS Keychain. [T3 Code pairing documentation](https://t3.codes/docs/remote-access)
 
@@ -74,12 +74,7 @@ OpenAI Codex assisted with development, including the terminal tab reuse change,
 
 ## Build from source
 
-Use Xcode 27.2 or newer. The project uses Apple frameworks and has no external package dependencies.
-
-```sh
-git clone https://github.com/RaphaelLesourd/Terminal-Deck.git
-cd Terminal-Deck
-```
+Use Xcode 27.2 or newer. The project uses Apple frameworks and has no external package dependencies. From the repository’s **Code** menu, copy the clone URL or download the ZIP.
 
 Open `Terminal Deck.xcodeproj`, select the **Terminal Deck** scheme and **My Mac**, then build and run. If automatic signing requests a development team, select your own team for local development. To check a change to the terminal handoff, try a starter tile with two tabs open, then repeat with no terminal windows open.
 

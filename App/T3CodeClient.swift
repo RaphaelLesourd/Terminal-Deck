@@ -54,7 +54,7 @@ struct T3CodeClient {
     request.httpBody = form.percentEncodedQuery?
       .replacingOccurrences(of: "+", with: "%2B")
       .data(using: .utf8)
-    let response: AccessToken = try await requestJSON(request)
+    let response: AccessToken = try await requestJSON(request, step: .pairing)
     guard
       response.token_type == "Bearer",
       Set(response.scope.split(separator: " ")).isSuperset(of: ["terminal:read", "terminal:operate"])
@@ -142,10 +142,7 @@ struct T3CodeClient {
       throw ConnectionError("The T3 Code address must use HTTPS or a loopback address.")
     }
 
-    var ticketRequest = URLRequest(url: origin.appending(path: "/api/auth/websocket-ticket/rpc"))
-    ticketRequest.httpMethod = "POST"
-    ticketRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-    let ticket: SocketTicket = try await requestJSON(ticketRequest)
+    let ticket = try await socketTicket(at: origin, token: token)
 
     components.scheme = components.scheme == "https" ? "wss" : "ws"
     components.path = "/ws"
@@ -194,7 +191,24 @@ struct T3CodeClient {
     return try JSONDecoder().decode(Reply.self, from: data)
   }
 
-  private static func requestJSON<T: Decodable>(_ request: URLRequest) async throws -> T {
+  private static func socketTicket(at origin: URL, token: String) async throws -> SocketTicket {
+    let legacyURL = origin.appending(path: "/api/auth/websocket-ticket")
+    var request = URLRequest(url: legacyURL.appending(path: "rpc"))
+    request.httpMethod = "POST"
+    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    do {
+      return try await requestJSON(request, step: .terminalConnection)
+    } catch let error as ConnectionError where error.status == 404 {
+      // Older T3 Code hosts issue RPC tickets at the original endpoint.
+      request.url = legacyURL
+      return try await requestJSON(request, step: .terminalConnection)
+    }
+  }
+
+  private static func requestJSON<T: Decodable>(
+    _ request: URLRequest,
+    step: ConnectionStep
+  ) async throws -> T {
     let data: Data
     let response: URLResponse
     do {
@@ -213,9 +227,17 @@ struct T3CodeClient {
         throw ConnectionError("The T3 Code host sent a response this version of Terminal Deck doesn’t support.")
       }
     case 400, 401, 403:
-      throw ConnectionError("T3 Code rejected the connection. Create a fresh pairing link with terminal read and operate access.")
+      if step == .pairing {
+        throw ConnectionError("T3 Code rejected the pairing link (HTTP \(status)). Create a fresh link with terminal read and operate access.")
+      }
+      throw ConnectionError("T3 Code rejected the saved session (HTTP \(status)). Create a fresh pairing link and pair again.")
+    case 404:
+      throw ConnectionError(
+        "The T3 Code host is missing the \(step.endpointName) (HTTP 404). Check the host address and update T3 Code.",
+        status: status
+      )
     default:
-      throw ConnectionError("T3 Code returned HTTP \(status). Check the address and your T3 Code version.")
+      throw ConnectionError("The T3 Code \(step.endpointName) returned HTTP \(status).")
     }
   }
 
@@ -232,9 +254,11 @@ struct T3CodeClient {
 
   struct ConnectionError: LocalizedError {
     var message: String
+    var status: Int?
 
-    init(_ message: String) {
+    init(_ message: String, status: Int? = nil) {
       self.message = message
+      self.status = status
     }
 
     var errorDescription: String? { message }
@@ -242,6 +266,18 @@ struct T3CodeClient {
 }
 
 private extension T3CodeClient {
+  enum ConnectionStep {
+    case pairing
+    case terminalConnection
+
+    var endpointName: String {
+      switch self {
+      case .pairing: "pairing endpoint"
+      case .terminalConnection: "terminal ticket endpoint"
+      }
+    }
+  }
+
   final class NoRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(
       _ session: URLSession,

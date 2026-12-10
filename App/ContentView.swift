@@ -9,7 +9,7 @@ struct ContentView: View {
   @AppStorage(TerminalApp.preferenceKey) private var terminal: TerminalApp = .terminal
   @AppStorage(DeckColor.tintPreferenceKey) private var appTint = ""
   @AppStorage("finishedTerminalSetup") private var finishedTerminalSetup = false
-  @Environment(\.openSettings) private var openSettings
+  @Environment(\.openWindow) private var openWindow
   @State private var section: LibrarySection? = .all
   @FocusState private var focusedSidebarRow: LibrarySection?
   @State private var isSearchPresented = false
@@ -58,7 +58,7 @@ struct ContentView: View {
           .keyboardShortcut("n", modifiers: [.command, .shift])
           .padding(.horizontal, 12)
 
-          TerminalSidebarLink(terminal: activeTerminal)
+          TerminalSidebarLink(terminal: activeTerminal, action: openSettings)
         }
       }
     } detail: {
@@ -334,6 +334,10 @@ struct ContentView: View {
     }
   }
 
+  private func openSettings() {
+    openWindow(id: TerminalDeckApp.settingsWindowID)
+  }
+
   private func openAutomationSettings() {
     let paths = [
       "com.apple.settings.PrivacySecurity.extension?Privacy_Automation",
@@ -363,7 +367,7 @@ private struct CommandGrid: View {
   var setFavorite: (Bool, CommandTile) -> Void
   var moveFavorite: (UUID, UUID) -> Bool
   var moveCommand: (UUID, String?) -> Bool
-  var reorderCommand: (UUID, UUID, String?) -> Bool
+  var reorderCommand: (UUID, UUID) -> Bool
   var duplicate: (CommandTile) -> Void
   var delete: (CommandTile) -> Void
 
@@ -421,7 +425,7 @@ private struct CommandGrid: View {
                 favoriteDropTarget = nil
               }
             }
-            .contextMenu { commandMenu(for: tile, isCompactFavorite: true) }
+            .contextMenu { commandMenu(for: tile) }
           }
         }
         .padding(.horizontal, 22)
@@ -449,41 +453,21 @@ private struct CommandGrid: View {
       }
     } else {
       ScrollView {
-        LazyVGrid(
-          columns: [GridItem(.adaptive(minimum: 156, maximum: 260), spacing: 14)],
-          spacing: 14
-        ) {
-          ForEach(tiles) { tile in
-            CommandTileCard(
-              tile: tile,
-              isFavorite: Binding(
-                get: { tile.favoriteSince != nil },
-                set: { setFavorite($0, tile) }
-              )
-            ) {
-              edit(tile)
-            } run: {
-              run(tile)
+        LazyVStack(alignment: .leading, spacing: 24) {
+          if section == .all {
+            let tilesBySection = Dictionary(grouping: tiles, by: \.sectionName)
+            let namedSections = tilesBySection.keys.compactMap { $0 }.sorted {
+              $0.localizedStandardCompare($1) == .orderedAscending
             }
-            .overlay {
-              if commandDropTarget == tile.id {
-                CommandTileCard.shape
-                  .strokeBorder(.primary, lineWidth: 3)
-                  .allowsHitTesting(false)
-              }
+
+            ForEach(namedSections, id: \.self) { name in
+              sectionGrid(tilesBySection[name, default: []], title: Text(name))
             }
-            .draggable(CommandDrag.payload(for: tile.id))
-            .dropDestination(for: String.self) { payloads, _ in
-              guard let id = CommandDrag.id(from: payloads) else { return false }
-              return moveInGrid(id, to: tile.id)
-            } isTargeted: { isTargeted in
-              if isTargeted {
-                commandDropTarget = tile.id
-              } else if commandDropTarget == tile.id {
-                commandDropTarget = nil
-              }
+            if let unsectionedTiles = tilesBySection[nil] {
+              sectionGrid(unsectionedTiles, title: Text("No Section"))
             }
-            .contextMenu { commandMenu(for: tile) }
+          } else {
+            sectionGrid(tiles)
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -492,16 +476,56 @@ private struct CommandGrid: View {
     }
   }
 
+  private func sectionGrid(_ sectionTiles: [CommandTile], title: Text? = nil) -> some View {
+    CommandSectionGrid(title: title) {
+      ForEach(sectionTiles) { tile in
+        CommandTileCard(
+          tile: tile,
+          isFavorite: Binding(
+            get: { tile.favoriteSince != nil },
+            set: { setFavorite($0, tile) }
+          )
+        ) {
+          edit(tile)
+        } run: {
+          run(tile)
+        }
+        .overlay {
+          if commandDropTarget == tile.id {
+            CommandTileCard.shape
+              .strokeBorder(.primary, lineWidth: 3)
+              .allowsHitTesting(false)
+          }
+        }
+        .draggable(CommandDrag.payload(for: tile.id))
+        .dropDestination(for: String.self) { payloads, _ in
+          guard let id = CommandDrag.id(from: payloads) else { return false }
+          return moveInGrid(id, to: tile.id)
+        } isTargeted: { isTargeted in
+          if isTargeted {
+            commandDropTarget = tile.id
+          } else if commandDropTarget == tile.id {
+            commandDropTarget = nil
+          }
+        }
+        .contextMenu { commandMenu(for: tile, sectionTiles: sectionTiles) }
+      }
+    }
+  }
+
   @discardableResult
   private func moveInGrid(_ id: UUID, to target: UUID) -> Bool {
     withAnimation(.snappy) {
       if section == .favorites { return moveFavorite(id, target) }
-      return reorderCommand(id, target, section.name)
+      return reorderCommand(id, target)
     }
   }
 
   @ViewBuilder
-  private func commandMenu(for tile: CommandTile, isCompactFavorite: Bool = false) -> some View {
+  private func commandMenu(
+    for tile: CommandTile,
+    sectionTiles: [CommandTile]? = nil
+  ) -> some View {
     let isFavorite = tile.favoriteSince != nil
 
     if tile.hasCommands {
@@ -523,12 +547,16 @@ private struct CommandGrid: View {
         Button("Move Favorite Later") { _ = moveFavorite(tile.id, favorites[index + 1].id) }
       }
     }
-    if !isCompactFavorite, section != .favorites, let index = tiles.firstIndex(where: { $0.id == tile.id }) {
-      if index > tiles.startIndex {
-        Button("Move Earlier") { moveInGrid(tile.id, to: tiles[index - 1].id) }
+    if
+      section != .favorites,
+      let sectionTiles,
+      let index = sectionTiles.firstIndex(where: { $0.id == tile.id })
+    {
+      if index > sectionTiles.startIndex {
+        Button("Move Earlier") { moveInGrid(tile.id, to: sectionTiles[index - 1].id) }
       }
-      if index + 1 < tiles.endIndex {
-        Button("Move Later") { moveInGrid(tile.id, to: tiles[index + 1].id) }
+      if index + 1 < sectionTiles.endIndex {
+        Button("Move Later") { moveInGrid(tile.id, to: sectionTiles[index + 1].id) }
       }
     }
     if !sectionNames.isEmpty {
@@ -544,6 +572,29 @@ private struct CommandGrid: View {
     Button("Duplicate", systemImage: "doc.on.doc") { duplicate(tile) }
     Divider()
     Button("Delete", systemImage: "trash", role: .destructive) { delete(tile) }
+  }
+}
+
+private struct CommandSectionGrid<Cards: View>: View {
+  var title: Text?
+  @ViewBuilder var cards: () -> Cards
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      if let title {
+        title
+          .font(.subheadline.weight(.semibold))
+          .accessibilityAddTraits(.isHeader)
+      }
+
+      LazyVGrid(
+        columns: [GridItem(.adaptive(minimum: 156, maximum: 260), spacing: 14)],
+        spacing: 14
+      ) {
+        cards()
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
@@ -578,9 +629,10 @@ private enum CommandDrag {
 
 private struct TerminalSidebarLink: View {
   var terminal: TerminalApp
+  var action: () -> Void
 
   var body: some View {
-    SettingsLink {
+    Button(action: action) {
       HStack(spacing: 9) {
         Image(systemName: "chevron.left.forwardslash.chevron.right")
           .font(.system(size: 12, weight: .semibold))

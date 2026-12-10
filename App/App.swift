@@ -3,9 +3,11 @@ import SwiftUI
 @main
 struct TerminalDeckApp: App {
   static let libraryWindowID = "library"
+  static let settingsWindowID = "settings"
   static let showMenuBarPreferenceKey = "showMenuBarExtra"
 
   @AppStorage(Self.showMenuBarPreferenceKey) private var showMenuBarExtra = true
+  @Environment(\.openWindow) private var openWindow
   @State private var library = CommandLibrary()
 
   var body: some Scene {
@@ -22,6 +24,12 @@ struct TerminalDeckApp: App {
     .defaultSize(width: 1040, height: 660)
     .commands {
       CommandGroup(replacing: .newItem) {}
+      CommandGroup(replacing: .appSettings) {
+        Button("Settings…") {
+          openWindow(id: Self.settingsWindowID)
+        }
+        .keyboardShortcut(",")
+      }
     }
 
     #if DEBUG
@@ -36,13 +44,17 @@ struct TerminalDeckApp: App {
         .defaultAppStorage(ScreenshotLibraryView.preferences)
         .navigationTitle("Settings")
     }
+    .defaultSize(TerminalSettingsView.defaultSize)
     .windowResizability(.contentSize)
     .defaultLaunchBehavior(.suppressed)
     #endif
 
-    Settings {
+    Window("Terminal Deck Settings", id: Self.settingsWindowID) {
       TerminalSettingsView()
     }
+    .defaultSize(TerminalSettingsView.defaultSize)
+    .windowResizability(.contentSize)
+    .defaultLaunchBehavior(.suppressed)
 
     MenuBarExtra(
       "Terminal Deck",

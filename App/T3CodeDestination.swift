@@ -11,6 +11,13 @@ struct T3CodeDestination: Codable {
     return try? JSONDecoder().decode(Self.self, from: data)
   }
 
+  mutating func selectPane(from panes: [T3CodePane]) {
+    let selectedID = pane?.id
+    pane = panes.first { $0.id == selectedID }
+      ?? panes.first { !$0.hasRunningSubprocess }
+      ?? panes.first
+  }
+
   func save() throws {
     let data = try JSONEncoder().encode(self)
     UserDefaults.standard.set(data, forKey: Self.preferenceKey)

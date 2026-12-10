@@ -146,16 +146,16 @@ final class CommandLibrary {
   }
 
   @discardableResult
-  func reorderCommand(_ id: UUID, to target: UUID, inSection name: String?) -> Bool {
+  func reorderCommand(_ id: UUID, to target: UUID) -> Bool {
     guard
       let previousIndex = tiles.firstIndex(where: { $0.id == id }),
       let targetIndex = tiles.firstIndex(where: { $0.id == target }),
-      previousIndex != targetIndex,
-      name.map({ tiles[targetIndex].sectionName == $0 }) ?? true
+      previousIndex != targetIndex
     else { return false }
 
+    let destinationSection = tiles[targetIndex].sectionName
     var command = tiles.remove(at: previousIndex)
-    if let name { command.sectionName = name }
+    command.sectionName = destinationSection
     tiles.insert(command, at: targetIndex)
     persist()
     return true

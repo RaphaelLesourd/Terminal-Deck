@@ -46,6 +46,7 @@ struct T3CodeSettingsView: View {
               Text(pane.title).tag(Optional(pane.id))
             }
           }
+          .disabled(isWorking)
         }
 
         HStack {
@@ -80,6 +81,11 @@ struct T3CodeSettingsView: View {
     } header: {
       Text("T3 Code")
     }
+    .onAppear {
+      if destination?.pane == nil {
+        refresh()
+      }
+    }
   }
 
   private var pairingInstructions: some View {
@@ -99,7 +105,7 @@ struct T3CodeSettingsView: View {
         copiedPairingCommand = pasteboard.setString(Self.pairingCommand, forType: .string)
       }
       Text("2. Copy the Pairing URL from the command output. Paste it into the Pairing URL field and click \(destination == nil ? "Pair with T3 Code" : "Pair Again").")
-      Text("3. Select the open pane under Terminal Pane. If it’s missing, click Refresh Panes.")
+      Text("3. Terminal Deck selects an open pane automatically. You can change it under Terminal Pane or click Refresh Panes to find newly opened panes.")
     }
     .fixedSize(horizontal: false, vertical: true)
   }
@@ -114,23 +120,17 @@ struct T3CodeSettingsView: View {
       defer { isWorking = false }
       do {
         let connection = try await T3CodeClient.pair(link)
-        let available = try await T3CodeClient.panes(at: connection.origin, token: connection.token)
         let oldDestination = destination
         let previousPane = oldDestination?.origin == connection.origin ? oldDestination?.pane : nil
-        let next = T3CodeDestination(
-          origin: connection.origin,
-          pane: available.first { $0.id == previousPane?.id }
-        )
+        let next = T3CodeDestination(origin: connection.origin, pane: previousPane)
 
         try T3CodeCredentials.save(connection.token, for: connection.origin)
         try next.save()
-        panes = available
+        panes = []
         if let oldDestination, oldDestination.origin != connection.origin {
           try T3CodeCredentials.remove(for: oldDestination.origin)
         }
-        if panes.isEmpty {
-          error = "Open a terminal pane in a T3 Code thread, then refresh."
-        }
+        try await loadPanes(for: next, token: connection.token)
       } catch {
         self.error = error.localizedDescription
       }
@@ -138,7 +138,12 @@ struct T3CodeSettingsView: View {
   }
 
   private func refresh() {
-    guard let destination else { return }
+    guard
+      !isWorking,
+      let destination
+    else {
+      return
+    }
     isWorking = true
     error = nil
 
@@ -146,18 +151,23 @@ struct T3CodeSettingsView: View {
       defer { isWorking = false }
       do {
         let token = try T3CodeCredentials.read(for: destination.origin)
-        panes = try await T3CodeClient.panes(at: destination.origin, token: token)
-        if let selected = destination.pane, !panes.contains(where: { $0.id == selected.id }) {
-          var updated = destination
-          updated.pane = nil
-          try updated.save()
-        }
-        if panes.isEmpty {
-          error = "Open a terminal pane in a T3 Code thread, then refresh."
-        }
+        try await loadPanes(for: destination, token: token)
       } catch {
         self.error = error.localizedDescription
       }
+    }
+  }
+
+  @MainActor
+  private func loadPanes(for destination: T3CodeDestination, token: String) async throws {
+    panes = try await T3CodeClient.panes(at: destination.origin, token: token)
+    var updated = destination
+    updated.selectPane(from: panes)
+    if updated.pane != nil || destination.pane != nil {
+      try updated.save()
+    }
+    if panes.isEmpty {
+      error = "Open a terminal pane in a T3 Code thread, then refresh."
     }
   }
 

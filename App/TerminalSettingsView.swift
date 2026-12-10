@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct TerminalSettingsView: View {
+  static let defaultSize = CGSize(width: 485, height: 520)
+
   var showsT3CodeConnection = true
 
   @AppStorage(TerminalApp.preferenceKey) private var terminal: TerminalApp = .terminal
@@ -58,13 +60,11 @@ struct TerminalSettingsView: View {
           .buttonStyle(.link)
       } header: {
         Text("About Terminal Deck")
-      } footer: {
-        Text("© 2026 Raphaël Lesourd")
       }
     }
     .formStyle(.grouped)
-    .frame(width: 485)
-    .fixedSize(horizontal: false, vertical: true)
+    .frame(width: Self.defaultSize.width)
+    .frame(minHeight: 320, maxHeight: .infinity)
     .tint(DeckColor(hex: appTint)?.swatch)
     .alert("Couldn’t Open an Email Draft", isPresented: $showsMailError) {
       Button("OK", role: .cancel) {}
